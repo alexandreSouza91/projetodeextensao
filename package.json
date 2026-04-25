@@ -1,0 +1,29 @@
+{
+  "name": "ms-hortifruti-system",
+  "version": "1.0.0",
+  "description": "Sistema de controle de estoque, vendas e perdas para hortifruti (Projeto acadêmico ADS)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "nodemon server.js"
+  },
+  "keywords": [
+    "hortifruti",
+    "estoque",
+    "nodejs",
+    "express",
+    "sqlite",
+    "sistema"
+  ],
+  "author": "Aluno ADS",
+  "license": "ISC",
+  "dependencies": {
+    "body-parser": "^1.20.4",
+    "express": "^4.22.1",
+    "express-session": "^1.19.0",
+    "sqlite3": "^5.1.7"
+  },
+  "devDependencies": {
+    "nodemon": "^3.0.3"
+  }
+}

@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+
+<head>
+<meta charset="UTF-8">
+<title>MS Hortifruti</title>
+
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+body { margin:0; font-family:Arial; background:#f4f6f9; }
+
+.sidebar {
+width:220px;height:100vh;background:#198754;color:#fff;position:fixed;padding:20px;
+}
+
+.sidebar button {
+width:100%;margin-top:10px;padding:10px;border:none;background:#fff;color:#198754;border-radius:5px;
+}
+
+.content { margin-left:240px;padding:20px; }
+
+.card-box {
+background:#fff;padding:15px;border-radius:10px;margin-bottom:15px;
+}
+</style>
+
+</head>
+
+<body>
+
+<div class="sidebar">
+<h4>MS Hortifruti</h4>
+
+<button onclick="mostrar('cadastro')">Cadastro</button>
+<button onclick="mostrar('tabela')">Estoque</button>
+<button onclick="mostrar('vendas')">Vendas</button>
+<button onclick="mostrar('perdasTela')">Perdas</button>
+<button onclick="mostrar('dashboard')">Dashboard</button>
+
+</div>
+
+<div class="content">
+
+<!-- CADASTRO -->
+<div id="cadastro">
+<div class="card-box">
+<h3>Cadastrar Produto</h3>
+<form action="/produtos" method="POST">
+<input class="form-control mb-2" name="nome" placeholder="Produto">
+<input class="form-control mb-2" name="qtd" placeholder="Quantidade">
+<input class="form-control mb-2" name="validade" placeholder="Validade">
+<button class="btn btn-success">Salvar</button>
+</form>
+</div>
+</div>
+
+<!-- VENDAS -->
+<div id="vendas" style="display:none">
+<div class="card-box">
+<h3>Registrar Venda</h3>
+<form action="/vendas" method="POST">
+<input class="form-control mb-2" name="produtovenda" placeholder="Produto">
+<input class="form-control mb-2" name="qtdvenda" type="number" placeholder="Quantidade">
+<button class="btn btn-primary">Vender</button>
+</form>
+</div>
+</div>
+
+<!-- PERDAS -->
+<div id="perdasTela" style="display:none">
+
+<div class="card-box">
+<h3>Registrar Perda</h3>
+<form action="/perdas" method="POST">
+<input class="form-control mb-2" name="produto" placeholder="Produto">
+<input class="form-control mb-2" name="qtd" type="number" placeholder="Quantidade">
+<input class="form-control mb-2" name="motivo" placeholder="Motivo (estragado, vencido...)">
+<button class="btn btn-danger">Registrar</button>
+</form>
+</div>
+
+<div class="card-box">
+<h3>Histórico de Perdas</h3>
+<div id="listaPerdas"></div>
+</div>
+
+</div>
+
+<!-- ESTOQUE -->
+<div id="tabela" style="display:none">
+
+<div class="card-box">
+<h3>Estoque (Editável)</h3>
+<div id="estoque"></div>
+</div>
+
+<div class="card-box">
+<h3>Vendas</h3>
+<div id="listaVendas"></div>
+</div>
+
+<div class="card-box">
+<h3>Perdas</h3>
+<div id="perdas"></div>
+</div>
+
+</div>
+
+<!-- DASHBOARD -->
+<div id="dashboard" style="display:none">
+<div class="card-box">
+<h3>Resumo</h3>
+<canvas id="grafico"></canvas>
+</div>
+</div>
+
+</div>
+
+<script>
+
+function mostrar(tela){
+
+document.getElementById("cadastro").style.display="none";
+document.getElementById("tabela").style.display="none";
+document.getElementById("vendas").style.display="none";
+document.getElementById("dashboard").style.display="none";
+document.getElementById("perdasTela").style.display="none";
+
+document.getElementById(tela).style.display="block";
+
+// ESTOQUE
+if(tela==="tabela"){
+fetch("/dados")
+.then(r=>r.json())
+.then(d=>{
+
+document.getElementById("estoque").innerHTML =
+d.produtos.map(p=>`
+<div style="margin-bottom:10px;">
+<b>${p.nome}</b>
+
+<input type="number" value="${p.qtd}" id="qtd_${p.id}">
+<input type="text" value="${p.validade}" id="val_${p.id}">
+
+<button onclick="update(${p.id})">Salvar</button>
+<button onclick="del(${p.id})">Remover</button>
+</div>
+`).join("");
+
+document.getElementById("listaVendas").innerHTML =
+d.vendas.map(v=>`<p>${v.produto} - ${v.qtd} - ${v.data}</p>`).join("");
+
+document.getElementById("perdas").innerHTML =
+d.perdas.map(p=>`<p>${p.produto} - ${p.qtd} - ${p.motivo}</p>`).join("");
+
+});
+}
+
+// PERDAS
+if(tela==="perdasTela"){
+fetch("/dados")
+.then(r=>r.json())
+.then(d=>{
+
+document.getElementById("listaPerdas").innerHTML =
+d.perdas.map(p=>`
+<div style="margin-bottom:8px;">
+<b>${p.produto}</b> - ${p.qtd} un<br>
+<small>Motivo: ${p.motivo}</small>
+</div>
+`).join("");
+
+});
+}
+
+// DASHBOARD
+if(tela==="dashboard"){
+fetch("/dados")
+.then(r=>r.json())
+.then(d=>{
+
+new Chart(document.getElementById("grafico"),{
+type:"bar",
+data:{
+labels:["Produtos","Vendas","Perdas"],
+datasets:[{
+data:[d.produtos.length,d.vendas.length,d.perdas.length],
+backgroundColor:["green","blue","red"]
+}]
+}
+});
+
+});
+}
+
+}
+
+// UPDATE
+function update(id){
+const qtd=document.getElementById("qtd_"+id).value;
+const validade=document.getElementById("val_"+id).value;
+
+fetch("/produtos/"+id,{
+method:"PUT",
+headers:{"Content-Type":"application/json"},
+body:JSON.stringify({qtd,validade})
+}).then(()=>mostrar("tabela"));
+}
+
+// DELETE
+function del(id){
+fetch("/produtos/"+id,{method:"DELETE"})
+.then(()=>mostrar("tabela"));
+}
+
+</script>
+
+</body>
+</html>
